@@ -1,0 +1,54 @@
+version: "0.1"
+project:
+  name: Playwright-102
+jobLabel: [playwright, selenium-playground, parallel]
+
+# ---------- Parallel execution: 2 OS x 3 spec files = 6 parallel tasks ----------
+runson: ${matrix.os}
+matrix:
+  os: [win, linux]          # Windows + Linux, Chromium on each
+concurrency: 6
+autosplit: false
+
+testSuites:
+  - npx playwright test tests/simple-form-demo.spec.ts --project=chromium
+  - npx playwright test tests/drag-drop-slider.spec.ts --project=chromium
+  - npx playwright test tests/input-form-submit.spec.ts --project=chromium
+
+globalTimeout: 60
+testSuiteTimeout: 30
+testSuiteStep: 30
+
+retryOnFailure: true
+maxRetries: 1
+
+# ---------- Injecting environment variables ----------
+env:
+  BASE_URL: https://www.testmuai.com/selenium-playground/
+  HYPEREXECUTE: "true"
+  PLAYWRIGHT_BROWSERS_PATH: "0"        # install browsers inside node_modules so they get cached too
+  # ---------- Secrets management ----------
+  # Create the secret APP_SECRET under HyperExecute > Secrets in the dashboard
+  APP_SECRET: ${{ .secrets.APP_SECRET }}
+
+# ---------- Pre steps + dependency caching ----------
+cacheKey: '{{ checksum "package-lock.json" }}'
+cacheDirectories:
+  - node_modules
+pre:
+  - npm ci
+  - npx playwright install chromium
+
+# ---------- Post steps (optional) ----------
+post:
+  - echo "Test run finished"
+
+# ---------- Artifacts management ----------
+mergeArtifacts: true
+uploadArtefacts:
+  - name: playwright-report
+    path:
+      - playwright-report/**
+  - name: test-results
+    path:
+      - test-results/**     # videos, traces, screenshots, junit.xml
